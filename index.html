@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>خرپلنگ فضایی - دونفره</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+  <button id="muteBtn" title="صدا">🔊</button>
+
+  <!-- Loading -->
+  <div id="loadingScreen" class="screen">
+    <div class="logo-wrap">
+      <div class="logo-emoji">🐆🚀</div>
+      <h1 class="title">خرپلنگ فضایی</h1>
+      <div class="subtitle">در حال آماده‌سازی کهکشان...</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="loadBar"></div></div>
+    <div class="loading-tip" id="loadTip">بارگذاری سفینه...</div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="menuScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">🐆🚀</div>
+      <h1 class="title">خرپلنگ فضایی</h1>
+      <div class="subtitle">یه ماجراجویی بی‌پایان در اعماق فضا</div>
+    </div>
+    <button class="btn" id="startBtn">🎮 تک‌نفره</button>
+    <button class="btn story-btn" id="storyBtn">📖 حالت داستانی</button>
+    <button class="btn green" id="multiBtn">🤝 دونفره آنلاین</button>
+    <button class="btn counter-game-btn" id="counterGameBtn">🔫 کانتر خرپلنگ (تیراندازی سه‌بعدی)</button>
+    <button class="btn secondary" id="shopBtnMenu">🛒 فروشگاه ارتقا</button>
+    <button class="btn mini-btn" id="miniMenuBtn">🎲 مینی‌گیم‌ها</button>
+    <button class="btn ghost" id="settingsBtnMenu">⚙️ تنظیمات</button>
+    <div class="stat-row">
+      <div class="stat-pill">🏆 رکورد: <b id="bestScoreVal">0</b></div>
+      <div class="stat-pill">🪙 سکه: <b id="coinValMenu">0</b></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-pill">📖 فصل: <b id="storyChapterVal">۱</b></div>
+      <div class="stat-pill">⭐ مرحله داستان: <b id="storyLevelVal">۱</b></div>
+    </div>
+    <div class="small-note">با کشیدن انگشت روی صفحه، خرپلنگ رو حرکت بده. شلیک خودکاره!</div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settingsScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">⚙️</div>
+      <h1 class="title" style="font-size:24px;">تنظیمات</h1>
+    </div>
+    <div class="stat-row">
+      <div class="stat-pill">🏆 رکورد: <b id="settingsBestVal">0</b></div>
+      <div class="stat-pill">🪙 سکه: <b id="settingsCoinVal">0</b></div>
+    </div>
+    <div class="small-note">پیشرفت بازی (سکه، رکورد، ارتقاها، اسکین‌ها و پیشرفت داستان) به‌صورت خودکار روی همین گوشی ذخیره می‌شه و با باز کردن دوباره لینک برمی‌گرده.</div>
+    <button class="btn" id="resetProgressBtn" style="background:#ff4d6d; color:#fff;">🗑️ بازنشانی کامل پیشرفت</button>
+    <button class="btn ghost" id="settingsBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Multiplayer Screen -->
+  <div id="multiScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">🐆🤝🐆</div>
+      <h1 class="title" style="font-size:22px;">بازی دونفره آنلاین</h1>
+    </div>
+
+    <!-- Create Room -->
+    <div class="multi-card" id="createSection">
+      <h3>🎮 ساخت اتاق</h3>
+      <div style="font-size:12px; color:var(--muted);">این کد رو برای دوستت بفرست:</div>
+      <div class="room-code-box" id="myRoomCode" onclick="copyRoomCode()">
+        <span id="codeText">...</span>
+        <span class="copy-hint">👆 کلیک برای کپی کد</span>
+      </div>
+      <button class="btn secondary" id="copyLinkBtn" disabled>🔗 کپی لینک دعوت (راحت‌تر)</button>
+      <button class="btn green" id="waitForGuestBtn" disabled>⏳ منتظر دوستت...</button>
+    </div>
+
+    <div style="color:var(--muted); font-size:13px;" id="orDivider">— یا —</div>
+
+    <!-- Join Room -->
+    <div class="multi-card" id="joinSection">
+      <h3>🔗 ورود به اتاق دوست</h3>
+      <input class="input-field" id="joinCodeInput" placeholder="کد ۶ رقمی دوستت" maxlength="6" type="text" inputmode="numeric">
+      <button class="btn" id="joinBtn">وصل شو</button>
+    </div>
+
+    <div id="statusMsg"></div>
+    <button class="btn ghost" id="multiBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Online Lobby (shared by all online modes: main, story, mini-games) -->
+  <div id="lobbyScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">🛋️</div>
+      <h1 class="title" style="font-size:20px;" id="lobbyTitle">لابی بازی دونفره</h1>
+    </div>
+    <div id="lobbyChatLog" class="lobby-chat-log"></div>
+    <div class="lobby-emote-row" id="lobbyEmoteRow">
+      <button class="emote-btn" data-emote="👍">👍</button>
+      <button class="emote-btn" data-emote="🔥">🔥</button>
+      <button class="emote-btn" data-emote="😂">😂</button>
+      <button class="emote-btn" data-emote="😱">😱</button>
+      <button class="emote-btn" data-emote="💪">💪</button>
+      <button class="emote-btn" data-emote="🎉">🎉</button>
+      <button class="emote-btn" data-emote="😢">😢</button>
+      <button class="emote-btn" data-emote="👀">👀</button>
+    </div>
+    <div class="lobby-input-row">
+      <input class="input-field" id="lobbyChatInput" placeholder="پیامت رو بنویس..." maxlength="120">
+      <button class="btn small" id="lobbySendBtn">ارسال</button>
+    </div>
+    <button class="btn green" id="lobbyStartBtn">🚀 شروع بازی</button>
+    <div class="small-note" id="lobbyWaitMsg">⏳ منتظر شروع بازی توسط هاست...</div>
+    <button class="btn ghost" id="lobbyBackBtn">خروج از لابی</button>
+  </div>
+
+  <!-- Story Screen -->
+  <div id="storyScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">📖🐆</div>
+      <h1 class="title" style="font-size:22px;">حالت داستانی</h1>
+    </div>
+    <div class="story-chapter-info" id="storyChapterInfo">
+      <div class="story-chapter-title" id="storyChapterTitle">فصل ۱: شروع ماجرا</div>
+      <div class="story-chapter-desc" id="storyChapterDesc">خرپلنگ باید کهکشان رو نجات بده!</div>
+    </div>
+    <button class="btn" id="storySoloBtn">🎮 تک‌نفره داستانی</button>
+    <button class="btn green" id="storyMultiBtn">🤝 دو نفره داستانی آنلاین</button>
+    <div class="story-progress-wrap">
+      <div class="story-progress-label">پیشرفت فصل:</div>
+      <div class="bar-track"><div class="bar-fill story-prog-fill" id="storyProgressBar"></div></div>
+      <div class="story-progress-text" id="storyProgressText">مرحله ۱ از ۵</div>
+    </div>
+    <button class="btn ghost" id="storyBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Story Multiplayer Screen -->
+  <div id="storyMultiScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">📖🤝</div>
+      <h1 class="title" style="font-size:20px;">داستانی دونفره</h1>
+    </div>
+    <div class="multi-card" id="storyCreateSection">
+      <h3>🎮 ساخت اتاق داستانی</h3>
+      <div style="font-size:12px; color:var(--muted);">این کد رو برای دوستت بفرست:</div>
+      <div class="room-code-box" id="storyMyRoomCode" onclick="copyStoryRoomCode()">
+        <span id="storyCodeText">...</span>
+        <span class="copy-hint">👆 کلیک برای کپی</span>
+      </div>
+      <button class="btn secondary" id="storyCopyLinkBtn" disabled>🔗 کپی لینک دعوت</button>
+    </div>
+    <div style="color:var(--muted); font-size:13px;">— یا —</div>
+    <div class="multi-card" id="storyJoinSection">
+      <h3>🔗 ورود به اتاق داستانی</h3>
+      <input class="input-field" id="storyJoinCodeInput" placeholder="کد ۶ رقمی دوستت" maxlength="6" type="text" inputmode="numeric">
+      <button class="btn" id="storyJoinBtn">وصل شو</button>
+    </div>
+    <div id="storyStatusMsg"></div>
+    <button class="btn ghost" id="storyMultiBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Story Cutscene -->
+  <div id="storyCutscene" class="screen hidden">
+    <div class="cutscene-wrap">
+      <div class="cutscene-icon" id="cutsceneIcon">🐆</div>
+      <div class="cutscene-chapter" id="cutsceneChapter">فصل ۱</div>
+      <div class="cutscene-title" id="cutsceneTitle">شروع ماجرا</div>
+      <div class="cutscene-text" id="cutsceneText">متن داستان اینجا نمایش داده می‌شه...</div>
+      <button class="btn" id="cutsceneContinueBtn">ادامه ▶</button>
+    </div>
+  </div>
+
+  <!-- Story Win Screen -->
+  <div id="storyWinScreen" class="screen hidden">
+    <div class="logo-emoji">🏆✨</div>
+    <h1 class="title" style="font-size:24px;">مرحله کامل شد!</h1>
+    <div class="story-win-text" id="storyWinText">داری خوب پیش می‌ری!</div>
+    <div class="stat-row">
+      <div class="stat-pill">⭐ امتیاز: <b id="storyWinScore">0</b></div>
+      <div class="stat-pill">🪙 سکه: <b id="storyWinCoins">0</b></div>
+    </div>
+    <button class="btn" id="storyNextBtn">مرحله بعد ▶</button>
+    <button class="btn ghost" id="storyWinMenuBtn">منوی اصلی</button>
+  </div>
+
+  <!-- Shop -->
+  <div id="shopScreen" class="screen hidden">
+    <h1 class="title" style="font-size:24px;">فروشگاه</h1>
+    <div class="stat-row" style="margin-top:-6px;"><div class="stat-pill">🪙 موجودی: <b id="coinValShop">0</b></div></div>
+    <div class="shop-tabs">
+      <button class="tab-btn active" id="tabUpgrades" data-tab="upgrades">⚡ ارتقا</button>
+      <button class="tab-btn" id="tabSkins" data-tab="skins">🐆 اسکین‌ها</button>
+      <button class="tab-btn" id="tabAbilities" data-tab="abilities">✨ ابیلیتی‌ها</button>
+    </div>
+    <div class="shop-list" id="shopList"></div>
+    <button class="btn ghost" id="shopBackBtn">بازگشت</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <button id="pauseBtn">⏸</button>
+      <div class="hud-stats">
+        <div class="hud-stat">🪙 <span id="coinVal">0</span></div>
+        <div class="hud-stat">⭐ <span id="scoreVal">0</span></div>
+        <div class="hud-stat">مرحله <span id="levelVal">۱</span></div>
+      </div>
+    </div>
+    <div id="storyHudBadge" class="story-hud-badge hidden">📖 <span id="storyHudLabel">فصل ۱ - مرحله ۱</span></div>
+    <div id="comboBadge" class="combo-badge hidden">🔥 کمبو ×<span id="comboVal">0</span></div>
+    <div class="hp-wrap">
+      <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">🐆 تو</div>
+      <div class="hpbar-track"><div class="hpbar-fill" id="hpBar"></div></div>
+    </div>
+    <div id="p2HpWrap" class="hidden">
+      <div id="p2HpLabel">🐆 دوستت</div>
+      <div class="hpbar-track"><div class="hpbar-fill p2" id="p2HpBar"></div></div>
+    </div>
+    <div id="bossWrap" class="hidden">
+      <div id="bossName">باس</div>
+      <div class="bossbar-track"><div class="bossbar-fill" id="bossBar"></div></div>
+    </div>
+    <button id="abilityBtn" class="hidden">✨</button>
+  </div>
+
+  <!-- Mini Game Menu -->
+  <div id="miniMenuScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <div class="logo-emoji">🎲</div>
+      <h1 class="title" style="font-size:24px;">مینی‌گیم‌ها</h1>
+      <div class="subtitle">آفلاین تک‌نفره یا آنلاین با دوستت</div>
+    </div>
+    <div class="mini-card">
+      <h3>🪙 سکه‌باران</h3>
+      <div class="mini-desc">با کشیدن سفینه، سکه‌ها رو بگیر و از بمب فرار کن!</div>
+      <div class="mini-best">بهترین امتیاز: <b id="mini1Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="coinrain" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="coinrain" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>☄️ فرار از سیارک</h3>
+      <div class="mini-desc">از سیارک‌ها جا خالی بده و تا جای ممکن دوام بیار!</div>
+      <div class="mini-best">بهترین امتیاز: <b id="mini2Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="asteroid" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="asteroid" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>⭕ بازی دوز</h3>
+      <div class="mini-desc">دایره یا ضربدر؟ سه‌تا بزن جلوتر باش!</div>
+      <div class="mini-best">بهترین امتیاز: <b id="mini3Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="tictactoe" data-mode="solo">با هوش مصنوعی</button>
+        <button class="btn small green" data-game="tictactoe" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🃏 بازی اونو</h3>
+      <div class="mini-desc">کارت‌هاتو بریز و اول تموم کن! فراموش نکن «اونو» بگی!</div>
+      <div class="mini-best">برد: <b id="mini4Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="uno" data-mode="solo">با هوش مصنوعی</button>
+        <button class="btn small green" data-game="uno" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>✂️ سنگ کاغذ قیچی</h3>
+      <div class="mini-desc">پنج دور بازی کن! هر دور یه بار انتخاب کن!</div>
+      <div class="mini-best">بهترین: <b id="mini5Best">0</b> برد</div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="rps" data-mode="solo">با هوش مصنوعی</button>
+        <button class="btn small green" data-game="rps" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🔨 بزن رو خرپلنگ!</h3>
+      <div class="mini-desc">خرپلنگ از سوراخ بیرون میاد! سریع بزنش قبل از اینکه در بره!</div>
+      <div class="mini-best">بهترین امتیاز: <b id="mini6Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="whack" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="whack" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🍬 کندی کراش خرپلنگی</h3>
+      <div class="mini-desc">سه‌تا مثل هم کنار هم بزار! خرپلنگ‌ها جمع بشن امتیاز بگیر!</div>
+      <div class="mini-best">بهترین امتیاز: <b id="mini7Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="candy" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="candy" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🏓 پینگ پونگ فضایی</h3>
+      <div class="mini-desc">توپ رو با سفینه‌ات بزن! اول به ۷ امتیاز برسه برنده‌ست!</div>
+      <div class="mini-best">بهترین: <b id="mini8Best">0</b> برد</div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="pong" data-mode="solo">با هوش مصنوعی</button>
+        <button class="btn small green" data-game="pong" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🎯 تیراندازی هدف</h3>
+      <div class="mini-desc">هدف‌های متحرک رو بزن! هر کی بیشتر زد برنده‌ست!</div>
+      <div class="mini-best">بهترین: <b id="mini9Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="shooting" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="shooting" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>🐍 مار خرپلنگی</h3>
+      <div class="mini-desc">سیب بخور، بزرگ‌تر شو! آخرین مار زنده برنده‌ست!</div>
+      <div class="mini-best">بهترین طول: <b id="mini10Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="snake" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="snake" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <div class="mini-card">
+      <h3>💣 بمب‌چین</h3>
+      <div class="mini-desc">خانه‌ها رو انتخاب کن! بمب نخوری برنده‌ای! رقابت سریع!</div>
+      <div class="mini-best">بهترین: <b id="mini11Best">0</b></div>
+      <div class="mini-btn-row">
+        <button class="btn small" data-game="minesweeper" data-mode="solo">تک‌نفره</button>
+        <button class="btn small green" data-game="minesweeper" data-mode="online">دونفره آنلاین</button>
+      </div>
+    </div>
+    <button class="btn ghost" id="miniMenuBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Mini Game Room (online connect) -->
+  <div id="miniRoomScreen" class="screen hidden">
+    <div class="logo-wrap">
+      <h1 class="title" style="font-size:20px;" id="miniRoomTitle">اتاق مینی‌گیم</h1>
+    </div>
+    <div class="multi-card" id="miniCreateSection">
+      <h3>🎮 ساخت اتاق</h3>
+      <div style="font-size:12px; color:var(--muted);">این کد رو برای دوستت بفرست:</div>
+      <div class="room-code-box" id="miniMyRoomCode">
+        <span id="miniCodeText">...</span>
+      </div>
+      <button class="btn secondary" id="miniCopyLinkBtn" disabled>🔗 کپی لینک دعوت</button>
+    </div>
+    <div style="color:var(--muted); font-size:13px;">— یا —</div>
+    <div class="multi-card" id="miniJoinSection">
+      <h3>🔗 ورود به اتاق دوست</h3>
+      <input class="input-field" id="miniJoinCodeInput" placeholder="کد ۶ رقمی دوستت" maxlength="6" type="text" inputmode="numeric">
+      <button class="btn" id="miniJoinBtn">وصل شو</button>
+    </div>
+    <div id="miniStatusMsg"></div>
+    <button class="btn ghost" id="miniRoomBackBtn">بازگشت</button>
+  </div>
+
+  <!-- Mini Game Result -->
+  <div id="miniResultScreen" class="screen hidden">
+    <div class="logo-emoji" id="miniResultEmoji">🏆</div>
+    <h1 class="title" style="font-size:24px;" id="miniResultTitle">نتیجه</h1>
+    <div class="stat-row">
+      <div class="stat-pill">⭐ امتیاز تو: <b id="miniMyScore">0</b></div>
+      <div class="stat-pill hidden" id="miniOppPill">⭐ امتیاز دوستت: <b id="miniOppScore">0</b></div>
+    </div>
+    <button class="btn" id="miniRetryBtn">تلاش دوباره</button>
+    <button class="btn ghost" id="miniResultMenuBtn">منوی اصلی</button>
+  </div>
+
+  <!-- Pause -->
+  <div id="pauseScreen" class="screen hidden" style="background:rgba(4,5,14,.78); backdrop-filter:blur(3px); z-index:6;">
+    <h1 class="title" style="font-size:24px;">توقف بازی</h1>
+    <button class="btn" id="resumeBtn">ادامه بازی</button>
+    <button class="btn secondary" id="shopBtnPause">🛒 فروشگاه</button>
+    <button class="btn secondary" id="restartBtnPause">شروع دوباره</button>
+    <button class="btn ghost" id="menuBtnPause">منوی اصلی</button>
+  </div>
+
+  <!-- Game Over -->
+  <div id="gameOverScreen" class="screen hidden">
+    <div class="logo-emoji">💥</div>
+    <h1 class="title" style="font-size:26px;">خرپلنگ سقوط کرد!</h1>
+    <div class="stat-row">
+      <div class="stat-pill">⭐ امتیاز: <b id="finalScoreVal">0</b></div>
+      <div class="stat-pill">🏆 رکورد: <b id="finalBestVal">0</b></div>
+    </div>
+    <div class="stat-row"><div class="stat-pill">🪙 سکه این دور: <b id="finalCoinsVal">0</b></div></div>
+    <button class="btn" id="retryBtn">بازی دوباره</button>
+    <button class="btn secondary" id="shopBtnOver">🛒 فروشگاه</button>
+    <button class="btn ghost" id="menuBtnOver">منوی اصلی</button>
+  </div>
+
+  <!-- Connection Badge -->
+  <div id="connBadge" class="hidden">
+    <div id="connDot"></div>
+    <span id="connLabel">آفلاین</span>
+  </div>
+
+  <!-- TicTacToe Overlay -->
+  <div id="tttOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">⭕ بازی دوز</div>
+      <div id="tttStatus" class="mini-ov-status">نوبت تو (⭕)</div>
+      <div id="tttBoard" class="ttt-board"></div>
+      <div id="tttScore" class="mini-ov-score">تو: <b id="tttMyScore">0</b> | دوستت: <b id="tttOppScore">0</b></div>
+      <button class="btn small" id="tttRestartBtn">شروع دوباره</button>
+      <button class="btn ghost" id="tttBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- RPS Overlay -->
+  <div id="rpsOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">✂️ سنگ کاغذ قیچی</div>
+      <div id="rpsRoundInfo" class="mini-ov-status">دور ۱ از ۵</div>
+      <div id="rpsResult" class="rps-result-box"></div>
+      <div class="rps-choices" id="rpsChoices">
+        <button class="rps-btn" data-choice="rock">🪨<br>سنگ</button>
+        <button class="rps-btn" data-choice="paper">📄<br>کاغذ</button>
+        <button class="rps-btn" data-choice="scissors">✂️<br>قیچی</button>
+      </div>
+      <div id="rpsScore" class="mini-ov-score">تو: <b id="rpsMyW">0</b> | حریف: <b id="rpsOppW">0</b></div>
+      <button class="btn ghost" id="rpsBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- UNO Overlay -->
+  <div id="unoOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🃏 اونو</div>
+      <div id="unoStatus" class="mini-ov-status">نوبت توئه!</div>
+      <div id="unoDiscardArea" class="uno-discard-area"></div>
+      <div id="unoHand" class="uno-hand"></div>
+      <div class="uno-actions">
+        <button class="btn small" id="unoDrawBtn">📥 برداشتن کارت</button>
+        <button class="btn small" id="unoSayUnoBtn" style="background:linear-gradient(135deg,#ff3da6,#ff7a3d);color:#fff;">UNO!</button>
+      </div>
+      <div id="unoOppInfo" class="mini-ov-score">کارت‌های حریف: <b id="unoOppCount">7</b></div>
+      <button class="btn ghost" id="unoBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Whack Overlay -->
+  <div id="whackOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🔨 بزن رو خرپلنگ!</div>
+      <div id="whackStatus" class="mini-ov-status">⏱ <span id="whackTime">30</span>s | ⭐ <span id="whackScore">0</span></div>
+      <div id="whackGrid" class="whack-grid"></div>
+      <div id="whackOppScore" class="mini-ov-score hidden">دوستت: <b id="whackOppVal">0</b></div>
+      <button class="btn ghost" id="whackBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Candy Crush Overlay -->
+  <div id="candyOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🍬 کندی کراش خرپلنگی</div>
+      <div id="candyStatus" class="mini-ov-status">⭐ <span id="candyScore">0</span> | حرکت: <span id="candyMoves">20</span></div>
+      <div id="candyBoard" class="candy-board"></div>
+      <div id="candyOppScore" class="mini-ov-score hidden">دوستت: <b id="candyOppVal">0</b></div>
+      <button class="btn ghost" id="candyBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Pong Overlay -->
+  <div id="pongOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🏓 پینگ پونگ فضایی</div>
+      <div id="pongStatus" class="mini-ov-status">تو: <b id="pongMyScore">0</b> | حریف: <b id="pongOppScore">0</b></div>
+      <canvas id="pongCanvas" style="border-radius:14px;border:1px solid rgba(40,232,255,.3);max-width:min(360px,92vw);"></canvas>
+      <div class="small-note">انگشتت رو روی صفحه بکش تا پدل حرکت کنه</div>
+      <button class="btn ghost" id="pongBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Shooting Gallery Overlay -->
+  <div id="shootingOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🎯 تیراندازی هدف</div>
+      <div id="shootingStatus" class="mini-ov-status">⏱ <span id="shootingTime">30</span>s | ⭐ <span id="shootingScore">0</span></div>
+      <canvas id="shootingCanvas" style="border-radius:14px;border:1px solid rgba(40,232,255,.3);max-width:min(360px,92vw);touch-action:none;"></canvas>
+      <div id="shootingOppScore" class="mini-ov-score hidden">دوستت: <b id="shootingOppVal">0</b></div>
+      <button class="btn ghost" id="shootingBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Snake Overlay -->
+  <div id="snakeOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">🐍 مار خرپلنگی</div>
+      <div id="snakeStatus" class="mini-ov-status">طول: <span id="snakeLen">3</span> | ⭐ <span id="snakeScore">0</span></div>
+      <canvas id="snakeCanvas" style="border-radius:14px;border:1px solid rgba(40,232,255,.3);max-width:min(330px,92vw);"></canvas>
+      <div class="snake-dpad" id="snakeDpad">
+        <button class="dpad-btn" id="dUp">⬆️</button>
+        <div style="display:flex;gap:10px;">
+          <button class="dpad-btn" id="dLeft">⬅️</button>
+          <button class="dpad-btn" id="dRight">➡️</button>
+        </div>
+        <button class="dpad-btn" id="dDown">⬇️</button>
+      </div>
+      <div id="snakeOppScore" class="mini-ov-score hidden">دوستت: <b id="snakeOppVal">0</b></div>
+      <button class="btn ghost" id="snakeBackBtn">بازگشت</button>
+    </div>
+  </div>
+
+  <!-- Minesweeper Overlay -->
+  <div id="mswOverlay" class="mini-overlay hidden">
+    <div class="mini-overlay-inner">
+      <div class="mini-ov-title">💣 بمب‌چین</div>
+      <div id="mswStatus" class="mini-ov-status">امن: <b id="mswSafe">0</b> | 💣 باقی: <b id="mswBombs">10</b></div>
+      <div id="mswBoard" class="msw-board"></div>
+      <div id="mswOppScore" class="mini-ov-score hidden">دوستت: <b id="mswOppVal">0</b> امن</div>
+      <button class="btn ghost" id="mswBackBtn">بازگشت</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
